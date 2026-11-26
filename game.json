@@ -1,0 +1,60 @@
+{
+  "$schema": "https://raw.githubusercontent.com/pewplay/pewplay/main/schema/game.schema.json",
+  "title": "Briscola",
+  "description": "Win tricks with Aces, Threes and trumps and score more than 60 points in Briscola, the classic Italian card game. Free to play in your browser.",
+  "about": "Briscola is one of Italy's best-loved card games, a quick duel of bluff and memory played with a 40-card Italian deck. At the start one card is turned face up under the deck: its suit is the trump suit, called briscola, for the whole hand. Each player holds three cards and, after every trick, draws a new one, starting with the winner.\n\nThe player who leads can play any card, and the other player does not have to follow suit. The higher card of the suit led wins, unless a trump is played. Only some cards are worth points: Ace 11, Three 10, King 4, Knight 3 and Jack 2, for a total of 120. Whoever collects more than 60 points wins.\n\nKnowing when to spend a trump and when to save your Aces and Threes is the whole art of the game.",
+  "howToPlay": "Tap a card to play it. The second card wins the trick if it is a higher card of the same suit or a trump played on a non-trump; otherwise the first card wins. The winner takes both cards, draws first and leads the next trick. When all cards have been played, count the points: more than 60 wins.",
+  "controls": [
+    {
+      "input": "Click / Tap",
+      "action": "Play a card"
+    },
+    {
+      "input": "1 – 3",
+      "action": "Play a card from your hand"
+    },
+    {
+      "input": "Esc / P",
+      "action": "Pause"
+    }
+  ],
+  "tips": [
+    "Lead with low cards that are worth no points to see what your opponent does.",
+    "Save your trumps to capture Aces and Threes rather than worthless cards.",
+    "Remember which Aces and Threes have been played to know what can still beat you.",
+    "Near the end, count the points already taken to know how many you still need."
+  ],
+  "faq": [
+    {
+      "question": "Is Briscola free to play?",
+      "answer": "Yes. Briscola is free and runs in your browser, with no download or sign-up."
+    },
+    {
+      "question": "Can I play Briscola on a phone or tablet?",
+      "answer": "Yes. Just tap the card you want to play. The table fits both portrait and landscape screens."
+    },
+    {
+      "question": "Which cards are worth points?",
+      "answer": "Ace 11, Three 10, King 4, Knight 3 and Jack 2. All other cards are worth nothing, but they can still win tricks."
+    }
+  ],
+  "category": "Card",
+  "tags": [
+    "briscola",
+    "italian cards",
+    "card game",
+    "tricks",
+    "traditional"
+  ],
+  "author": "PewPlay",
+  "playMode": "SinglePlayer",
+  "orientation": "any",
+  "cover": "cover.png",
+  "screenshots": [
+    "screenshots/1.png",
+    "screenshots/2.png",
+    "screenshots/3.png"
+  ],
+  "added": "2026-11-26",
+  "draft": false
+}
