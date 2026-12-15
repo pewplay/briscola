@@ -596,6 +596,35 @@
     };
   }
   function broadcast() { if (room) room.replaceState(snapshot()); }
+  /* Firebase RTDB drops null/empty arrays and stores arrays as numeric-key
+     objects: normalize everything received in relay before use. */
+  function asArray(v) {
+    if (Array.isArray(v)) return v;
+    if (v && typeof v === 'object') {
+      var out = [];
+      Object.keys(v).forEach(function (k) { if (/^\d+$/.test(k)) out[+k] = v[k]; });
+      for (var i = 0; i < out.length; i++) if (!(i in out)) out[i] = null;
+      return out;
+    }
+    return [];
+  }
+  function asPair(v) { var a = asArray(v); return [a[0] || 0, a[1] || 0]; }
+  function normalizeSnapshot(snap) {
+    snap.trick = asArray(snap.trick).filter(Boolean);
+    snap.guestHand = asArray(snap.guestHand).filter(Boolean);
+    snap.pts = asPair(snap.pts);
+    snap.wonN = asPair(snap.wonN);
+    snap.handN = asPair(snap.handN);
+    snap.last = snap.last && typeof snap.last === 'object' ? snap.last : null;
+    snap.deckN = snap.deckN || 0;
+    snap.leader = snap.leader || 0;
+    snap.turn = snap.turn || 0;
+    snap.phase = snap.phase || 'play';
+    snap.over = !!snap.over;
+    snap.winner = snap.winner == null ? -1 : snap.winner;
+    snap.first = snap.first || 0;
+    return snap;
+  }
   function hostReceiveMove(card) {
     if (!room || !room.isHost || !card || S.over || S.phase !== 'play' || S.turn !== 1) return;
     applyPlay(1, card);   // validates the card is really in the guest's hand
@@ -603,6 +632,7 @@
   function applySnapshot(snap) {
     if (!snap || snap.seq <= appliedSeq) return;
     if (room && room.isHost) { appliedSeq = snap.seq; return; }  // host is authoritative
+    snap = normalizeSnapshot(snap);
     var prevTrick = G ? G.trick.length : 0;
     var wasOver = G && G.over;
     appliedSeq = snap.seq; G = snap; localLock = false;
