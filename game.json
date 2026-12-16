@@ -3,7 +3,7 @@
   "title": "Briscola",
   "description": "Win tricks with Aces, Threes and trumps to pass 60 points in Briscola, the classic Italian card game. Play free online with a friend or the computer.",
   "about": "Briscola is one of Italy's best-loved card games, a quick duel of bluff and memory played with a 40-card Italian deck. At the start one card is turned face up under the deck: its suit is the trump suit, called briscola, for the whole hand. Each player holds three cards and, after every trick, draws a new one, starting with the winner.\n\nThe player who leads can play any card, and the other player does not have to follow suit. The higher card of the suit led wins, unless a trump is played. Only some cards are worth points: Ace 11, Three 10, King 4, Knight 3 and Jack 2, for a total of 120. Whoever collects more than 60 points wins.\n\nKnowing when to spend a trump and when to save your Aces and Threes is the whole art of the game.\n\nPlay against the computer at three levels, pass the device to a friend on the same screen, or play online with a code or a quick match.",
-  "howToPlay": "Tap a card to play it (or press 1, 2 or 3). The second card wins the trick if it is a higher card of the same suit or a trump played on a non-trump; otherwise the first card wins. The winner takes both cards, draws first and leads the next trick. When all cards have been played, count the points: more than 60 wins. Against the computer pick Easy, Normal or Hard; with two players on one device, pass it when the screen asks so hands stay hidden; online, share a code or use quick match.",
+  "howToPlay": "Tap a card to play it (or press 1, 2 or 3). The second card wins the trick if it is a higher card of the same suit or a trump played on a non-trump; otherwise the first card wins. The winner takes both cards, draws first and leads the next trick. When all cards have been played, count the points: more than 60 wins. Against the computer pick Easy, Normal or Hard; with two players on one device, pass it when the screen asks so hands stay hidden; online, share a code or use quick match. The score sits big at the top, trump and turn at the top-left; the red button top-right is fullscreen, and online a mini ping sits bottom-left.",
   "controls": [
     {
       "input": "Click / Tap",
@@ -16,6 +16,10 @@
     {
       "input": "Esc / P",
       "action": "Pause"
+    },
+    {
+      "input": "Red button (top-right)",
+      "action": "Fullscreen on/off"
     }
   ],
   "tips": [
@@ -31,7 +35,7 @@
     },
     {
       "question": "Can I play Briscola on a phone or tablet?",
-      "answer": "Yes. Just tap the card you want to play. The table fits both portrait and landscape screens."
+      "answer": "Yes. Just tap the card you want to play. The table fits both portrait and landscape screens, and the red button top-right opens fullscreen."
     },
     {
       "question": "Which cards are worth points?",
@@ -39,7 +43,7 @@
     },
     {
       "question": "Can I play Briscola online against a friend?",
-      "answer": "Yes. Choose Online, create a game and share the six-character code, join with a friend's code, or use quick match to play whoever is waiting."
+      "answer": "Yes. Choose Online, create a game and share the six-character code, join with a friend's code, or use quick match to play whoever is waiting. A mini ping readout sits bottom-left while you play."
     },
     {
       "question": "Can two people play on the same device?",
