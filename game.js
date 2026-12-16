@@ -5,7 +5,10 @@
    Rules, card art and the Normal computer player are kept from the
    original; shell rebuilt on the common PewPlay UI with vs Computer
    (3 levels), 2 players on one device (pass-the-device, hands hidden)
-   and Online (common lobby, host arbitrates). Briscola is turn-based,
+   and Online (common lobby, host arbitrates). Zero-bar HUD in the
+   game's own colours (green felt, cream, gold, red): mode panel
+   top-left, big scoreboard top-centre, red fullscreen top-right also
+   in the menu, mini ping bottom-left online only. Briscola is turn-based,
    so there is no pewplay-net.js / latency rule 4a: the host holds the
    deck and both hands, the guest sends only the card played, and the
    host broadcasts the table (with the guest's own hand) after each card. */
@@ -74,7 +77,15 @@
   /* ---------- DOM ---------- */
   var startEl = document.getElementById('start');
   var stageEl = document.getElementById('stage');
-  var hudEl = document.getElementById('hud');
+  var hudModeEl = document.getElementById('hud-mode');
+  var hudModeName = document.getElementById('hud-mode-name');
+  var scoreEl = document.getElementById('scoreboard');
+  var sbNameL = document.getElementById('sb-name-l'), sbNameR = document.getElementById('sb-name-r');
+  var sbScoreL = document.getElementById('sb-score-l'), sbScoreR = document.getElementById('sb-score-r');
+  var sbSideL = document.getElementById('sb-side-l'), sbSideR = document.getElementById('sb-side-r');
+  var pingEl = document.getElementById('ping'), pingMs = document.getElementById('ping-ms');
+  var btnFs = document.getElementById('btn-fullscreen');
+  var btnPause = document.getElementById('btn-pause');
   var overlayEl = document.getElementById('overlay');
   var passEl = document.getElementById('pass');
   var resultEl = document.getElementById('result');
@@ -97,6 +108,7 @@
   var stateSeq = 0, appliedSeq = 0, localLock = false;
   var againMe = false, againPeer = false;
   var lastPeerSeen = 0, lastPeerBeat = 0, beatTimer = 0, waitingShown = false, hiddenSince = 0;
+  var netRtt = null;   // mini ping readout, online only
   var timers = [];
   function after(sec, fn) { timers.push({ t: sec, fn: fn }); }
 
@@ -376,9 +388,13 @@
   }
   function geo() {
     var W = canvas.clientWidth, H = canvas.clientHeight;
-    var cw = clamp(Math.min(W / 5.2, H / 6.4), 44, 116), ch = cw * 1.62;
+    /* reserve room for the zero-bar HUD: mode + scoreboard on top,
+       result + hint at the bottom; two HUD rows in portrait */
+    var top = W <= 640 ? 152 : H <= 520 ? 74 : 118;
+    var bottom = H <= 520 ? 48 : 86;
+    var cw = clamp(Math.min(W / 4.6, (H - top - bottom) / 4.35), 40, 116), ch = cw * 1.62;
     var oppH = ch * 0.6;
-    var handY = H - ch - 80, oppY = 58;
+    var handY = H - ch - bottom, oppY = top;
     return {
       W: W, H: H, cw: cw, ch: ch, oppH: oppH, oppY: oppY, handY: handY,
       midY: (oppY + oppH + handY) / 2 - ch / 2
@@ -408,6 +424,7 @@
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+      if (e.key === 'Escape' && fsElement()) return;   // Esc leaves fullscreen, no pause
       if (panelOpen && paused) { hidePanel(); e.preventDefault(); return; }
       if (playing && !panelOpen && !passOpen) { pauseGame(); e.preventDefault(); }
       return;
@@ -423,7 +440,7 @@
     c.font = '900 10px system-ui, sans-serif';
     var w = Math.max(30, c.measureText(text).width + 14);
     c.fillStyle = fill;
-    c.beginPath(); c.roundRect(cx - w / 2, cy - 9, w, 18, 9); c.fill();
+    c.beginPath(); c.roundRect(cx - w / 2, cy - 9, w, 18, 4); c.fill();
     c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(text, cx, cy + 0.5);
   }
@@ -431,15 +448,29 @@
     var v = view(); if (!v) return;
     var W = canvas.clientWidth, H = canvas.clientHeight;
     var light = document.documentElement.getAttribute('data-theme') === 'light';
-    var bg = ctx.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, Math.max(W, H) * 0.75);
-    bg.addColorStop(0, light ? '#6a529e' : '#4a3470');
-    bg.addColorStop(1, light ? '#3a2a63' : '#170f24');
+    /* warm wooden table around a green felt oval, gold trim */
+    var bg = ctx.createLinearGradient(0, 0, 0, H);
+    if (light) { bg.addColorStop(0, '#a06a35'); bg.addColorStop(1, '#7a4a1f'); }
+    else { bg.addColorStop(0, '#4a2f18'); bg.addColorStop(1, '#2e1d0f'); }
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-    /* table felt */
     ctx.save();
-    ctx.fillStyle = light ? 'rgba(46,139,74,.5)' : 'rgba(46,139,74,.34)';
-    ctx.beginPath(); ctx.ellipse(W / 2, H / 2, Math.min(W * 0.46, 560), H * 0.34, 0, 0, 7); ctx.fill();
-    ctx.strokeStyle = 'rgba(232,185,35,.5)'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.strokeStyle = light ? 'rgba(60,35,12,.22)' : 'rgba(0,0,0,.3)';
+    ctx.lineWidth = 2;
+    for (var py = 54; py < H; py += 108) { ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(W, py); ctx.stroke(); }
+    ctx.restore();
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8;
+    var felt = ctx.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, Math.max(W, H) * 0.62);
+    felt.addColorStop(0, light ? '#2e8b4a' : '#22663a');
+    felt.addColorStop(1, light ? '#1e6b3c' : '#144a29');
+    ctx.fillStyle = felt;
+    ctx.beginPath(); ctx.ellipse(W / 2, H / 2, Math.min(W * 0.48, 620), H * 0.44, 0, 0, 7); ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.strokeStyle = 'rgba(232,185,35,.75)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(W / 2, H / 2, Math.min(W * 0.48, 620), H * 0.44, 0, 0, 7); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,250,240,.35)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.ellipse(W / 2, H / 2, Math.min(W * 0.48, 620) - 14, H * 0.44 - 14, 0, 0, 7); ctx.stroke();
     ctx.restore();
 
     var g = geo();
@@ -449,28 +480,27 @@
     for (var i = 0; i < v.oppCount; i++) {
       IC.back(ctx, handX(v.oppCount, i, ow, 8), g.oppY, ow, g.oppH);
     }
-    ctx.fillStyle = 'rgba(255,255,255,.85)';
-    ctx.font = '800 13px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(marks()[1 - v.viewer] + ' ' + n[1 - v.viewer] + ' · ' + v.pts[1 - v.viewer] + ' pts',
-      W / 2, g.oppY + g.oppH + 14);
-    /* deck + trump (left) */
-    var dx = Math.max(10, W / 2 - g.cw * 2.5), dy = g.midY;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    /* deck + trump (left), scaled down on narrow screens */
+    var ds = W <= 640 ? 0.72 : 1;
+    var dw = g.cw * ds, dh = g.ch * ds;
+    var dx = Math.max(16, W / 2 - g.cw * 2.5), dy = g.midY + (g.ch - dh) / 2;
     if (v.deckN > 0) {
-      ctx.save(); ctx.translate(dx + g.cw * 0.62 + g.ch * 0.36, dy + g.ch / 2); ctx.rotate(Math.PI / 2);
-      IC.face(ctx, -g.cw / 2, -g.ch / 2, g.cw, g.ch, v.trump); ctx.restore();
+      ctx.save(); ctx.translate(dx + dw * 0.62 + dh * 0.36, dy + dh / 2); ctx.rotate(Math.PI / 2);
+      IC.face(ctx, -dw / 2, -dh / 2, dw, dh, v.trump); ctx.restore();
       if (v.deckN > 1) {
         for (var k = 0; k < Math.min(4, Math.ceil((v.deckN - 1) / 8)); k++) {
-          IC.back(ctx, dx - k * 2, dy - k * 2, g.cw, g.ch);
+          IC.back(ctx, dx - k * 2, dy - k * 2, dw, dh);
         }
       }
-      ctx.fillStyle = 'rgba(255,255,255,.8)';
+      ctx.fillStyle = 'rgba(255,250,240,.85)';
       ctx.font = '700 12px system-ui, sans-serif';
-      ctx.fillText(v.deckN + ' in deck', dx + g.cw / 2, dy + g.ch + 14);
+      ctx.fillText(v.deckN + ' in deck', dx + dw / 2, dy + dh + 14);
     } else {
-      ctx.fillStyle = 'rgba(255,255,255,.65)';
+      ctx.fillStyle = 'rgba(255,250,240,.75)';
       ctx.font = '700 12px system-ui, sans-serif';
-      ctx.fillText('Trump', dx + g.cw / 2, dy + g.ch / 2 - 20);
-      IC.symbol(ctx, v.trump.s, dx + g.cw / 2, dy + g.ch / 2 + 14, g.cw * 0.5);
+      ctx.fillText('Trump', dx + dw / 2, dy + dh / 2 - 20);
+      IC.symbol(ctx, v.trump.s, dx + dw / 2, dy + dh / 2 + 14, dw * 0.5);
     }
     /* trick (centre) */
     var tx = W / 2 - g.cw * 0.1;
@@ -486,7 +516,7 @@
       ctx.rotate((ti ? 0.07 : -0.05) * ease);
       IC.face(ctx, -g.cw / 2, -g.ch / 2, g.cw, g.ch, t.card);
       ctx.restore();
-      if (pts(t.card)) pill(ctx, x + g.cw / 2, y + g.ch + 12, pts(t.card) + ' pts', '#161622', '#ffd23f');
+      if (pts(t.card)) pill(ctx, x + g.cw / 2, y - 12, pts(t.card) + ' pts', '#2a2118', '#ffd23f');
     });
     /* my hand (bottom); hidden behind pass screen in duo */
     var turn = myTurn();
@@ -495,13 +525,10 @@
       if (passOpen) { IC.back(ctx, x, g.handY, g.cw, g.ch); return; }
       var lift = (turn ? 6 : 0) + (ci === hoverIdx && turn ? 10 : 0);
       IC.face(ctx, x, g.handY - lift, g.cw, g.ch, c, turn && ci === hoverIdx ? 'sel' : null);
-      if (c.s === v.trump.s) pill(ctx, x + g.cw / 2, g.handY - lift + g.ch + 12, 'TRUMP', '#e8b923', '#2a1d3d');
-      else if (pts(c)) pill(ctx, x + g.cw / 2, g.handY - lift + g.ch + 12, pts(c) + ' pts', '#161622', '#ffd23f');
+      if (c.s === v.trump.s) pill(ctx, x + g.cw / 2, g.handY - lift + g.ch + 12, 'TRUMP', '#e8b923', '#2a2118');
+      else if (pts(c)) pill(ctx, x + g.cw / 2, g.handY - lift + g.ch + 12, pts(c) + ' pts', '#2a2118', '#ffd23f');
     });
-    ctx.fillStyle = 'rgba(255,255,255,.85)';
-    ctx.font = '800 13px system-ui, sans-serif';
-    ctx.fillText(marks()[v.viewer] + ' ' + n[v.viewer] + ' · ' + v.pts[v.viewer] + ' pts',
-      W / 2, g.handY - 16);
+
     /* bursts */
     bursts.forEach(function (b) {
       ctx.save(); ctx.globalAlpha = Math.max(0, 1 - b.t);
@@ -518,12 +545,33 @@
   window.addEventListener('resize', resize);
 
   /* ---------- UI ---------- */
+  var LEVEL_NAMES = ['Easy', 'Normal', 'Hard'];
+  function syncChrome() {
+    var inGame = playing;
+    hudModeEl.classList.toggle('hidden', !inGame);
+    scoreEl.classList.toggle('hidden', !inGame);
+    btnPause.classList.toggle('hidden', !inGame);
+    var ping = inGame && mode === 'online' && netRtt != null;
+    pingEl.classList.toggle('hidden', !ping);
+    if (ping) {
+      var ms = Math.round(netRtt);
+      pingMs.textContent = ms + ' ms';
+      pingEl.className = ms <= 150 ? '' : ms <= 400 ? 'warn' : 'bad';
+    }
+  }
   function updateUI() {
     var v = view(); if (!v) return;
     var n = names(), mk = marks();
+    hudModeName.textContent = mode === 'cpu' ? 'vs Computer · ' + LEVEL_NAMES[level]
+      : mode === 'duo' ? '2 players' : 'Online';
+    sbNameL.textContent = n[0]; sbNameR.textContent = n[1];
+    sbScoreL.textContent = v.pts[0]; sbScoreR.textContent = v.pts[1];
+    sbSideL.classList.toggle('turn', !v.over && v.turn === 0);
+    sbSideR.classList.toggle('turn', !v.over && v.turn === 1);
+    syncChrome();
     hudTurn.textContent = v.over ? 'Hand over'
       : mk[v.turn] + ' ' + n[v.turn] + (myTurn() ? (v.trick.length ? ' — answer' : ' — lead a card') : ' to play');
-    hudScore.textContent = mk[0] + ' ' + n[0] + ' ' + v.pts[0] + ' · ' + mk[1] + ' ' + n[1] + ' ' + v.pts[1] + ' · first to 61';
+    hudScore.textContent = 'of 120 points';
     hudTrump.textContent = 'Trump: ' + IC.SUIT_NAMES[v.trump.s] + ' · ' + v.deckN + ' in deck';
     hintEl.textContent = v.over ? ''
       : passOpen ? 'Hands stay hidden until the next player is ready'
@@ -679,8 +727,10 @@
     stateSeq = 0; appliedSeq = 0; G = null; waitingShown = false;
     lastPeerSeen = performance.now(); lastPeerBeat = 0; beatTimer = 0;
     startEl.classList.add('hidden'); passEl.classList.add('hidden');
-    stageEl.classList.remove('hidden'); hudEl.classList.remove('hidden');
-    hidePanel(); resize();
+    stageEl.classList.remove('hidden');
+    netRtt = null;
+    hidePanel(); resize(); syncChrome();
+    sendProbe('ping', performance.now());
     if (r.isHost) {
       resetMatch(0);                    // host leads the first hand
       resultEl.textContent = 'You lead first. Trump is ' + IC.SUIT_NAMES[S.trump.s] + '.';
@@ -694,7 +744,12 @@
       if (!m || m.mine) return;
       lastPeerSeen = performance.now();
       var d = m.d || m;
-      if (!d.k && m.type) d = { k: m.type, card: d.card };
+      if (!d.k && m.type) d = Object.assign({}, d, { k: m.type });
+      if (d.k === 'ping') { sendProbe('pong', d.t); return; }
+      if (d.k === 'pong') {
+        if (d.t) { var rtt = performance.now() - d.t; netRtt = netRtt == null ? rtt : netRtt + (rtt - netRtt) * 0.4; syncChrome(); }
+        return;
+      }
       if (d.k === 'move') hostReceiveMove(d.card);
       else if (d.k === 'again') { againPeer = true; checkRematch(); }
     }
@@ -713,6 +768,16 @@
   function leftAlone(text) {
     if (!playing || mode !== 'online') return;
     showPanel('Online', text, 'Main menu', openMenu, 'Main menu', openMenu);
+  }
+  function sendProbe(k, t) {
+    if (!room) return;
+    var m = { k: k, t: t };
+    try {
+      if (!room.sendDirect(m, { reliable: true })) {
+        var pr = room.send(k, m);
+        if (pr && pr.catch) pr.catch(function () {});
+      }
+    } catch (e) { /* ping is best-effort */ }
   }
   function leaveOnline() {
     if (room) { var r = room; room = null; try { r.leave(); } catch (e) {} }
@@ -739,8 +804,8 @@
     sessionFirst = swapFirst ? 1 - sessionFirst : 0;   // from the menu, player 1 / you lead first
     viewer = m === 'duo' ? sessionFirst : 0;
     startEl.classList.add('hidden'); passEl.classList.add('hidden');
-    stageEl.classList.remove('hidden'); hudEl.classList.remove('hidden');
-    hidePanel(); resize();
+    stageEl.classList.remove('hidden');
+    hidePanel(); resize(); syncChrome();
     resetMatch(sessionFirst);
     resultEl.textContent = 'Trump is ' + IC.SUIT_NAMES[S.trump.s] + '. ' +
       (m === 'cpu' ? (sessionFirst === 0 ? 'You lead first.' : 'CPU leads first.')
@@ -753,7 +818,8 @@
     leaveOnline();
     playing = false; paused = false; passOpen = false; timers = [];
     hidePanel(); passEl.classList.add('hidden');
-    stageEl.classList.add('hidden'); hudEl.classList.add('hidden');
+    stageEl.classList.add('hidden');
+    netRtt = null; syncChrome();
     startEl.classList.remove('hidden');
     updateRecord();
   }
@@ -764,7 +830,7 @@
       showPanel('Paused', 'Online games keep going — your rival can still play.', 'Resume', hidePanel, 'Leave game', openMenu);
     } else {
       paused = true;
-      showPanel('Paused', hudScore.textContent + ' · Trump: ' + IC.SUIT_NAMES[v.trump.s],
+      showPanel('Paused', names()[0] + ' ' + v.pts[0] + ' · ' + names()[1] + ' ' + v.pts[1] + ' of 120 · Trump: ' + IC.SUIT_NAMES[v.trump.s],
         'Resume', hidePanel, 'Main menu', openMenu);
     }
   }
@@ -793,7 +859,32 @@
     if (!window.PewPlayLobby) return;
     window.PewPlayLobby.open({ game: GAME_ID, max: 2, title: 'Play online', gameTitle: 'Briscola', onReady: startOnline, onCancel: openMenu });
   });
-  document.getElementById('btn-pause').addEventListener('click', function (e) { e.currentTarget.blur(); pauseGame(); });
+  btnPause.addEventListener('click', function (e) { e.currentTarget.blur(); pauseGame(); });
+  /* fullscreen: red button inside the game, also in the menu.
+     Safari iPhone has no element fullscreen: button hidden.
+     If the request is refused (iframe without allowfullscreen) it hides. */
+  function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function fsSupported() {
+    var el = document.documentElement;
+    return !!((document.fullscreenEnabled || document.webkitFullscreenEnabled) &&
+              (el.requestFullscreen || el.webkitRequestFullscreen));
+  }
+  function syncFs() { btnFs.setAttribute('aria-label', fsElement() ? 'Exit fullscreen' : 'Enter fullscreen'); }
+  if (!fsSupported()) btnFs.classList.add('hidden');
+  document.addEventListener('fullscreenchange', syncFs);
+  document.addEventListener('webkitfullscreenchange', syncFs);
+  btnFs.addEventListener('click', function (e) {
+    e.currentTarget.blur(); sClick();
+    try {
+      var pr;
+      if (fsElement()) pr = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen();
+      else {
+        var el = document.documentElement;
+        pr = el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen();
+      }
+      if (pr && pr.catch) pr.catch(function () { btnFs.classList.add('hidden'); });
+    } catch (err) { btnFs.classList.add('hidden'); }
+  });
   var soundBtn = document.getElementById('btn-sound');
   function syncSound() { soundBtn.setAttribute('aria-pressed', String(!muted)); soundBtn.setAttribute('aria-label', muted ? 'Sound off' : 'Sound on'); }
   soundBtn.addEventListener('click', function (e) { e.currentTarget.blur(); muted = !muted; store('muted', muted); syncSound(); if (!muted) sClick(); });
@@ -825,7 +916,7 @@
     }
     if (mode === 'online' && room && playing) {
       beatTimer -= dt;
-      if (beatTimer <= 0) { beatTimer = 2; try { room.setMine({ t: Date.now() }); } catch (e) {} }
+      if (beatTimer <= 0) { beatTimer = 2; try { room.setMine({ t: Date.now() }); } catch (e) {} sendProbe('ping', performance.now()); }
       var v = view();
       var silent = (now - lastPeerSeen) / 1000;
       if (silent > 30 && v && !v.over) { leftAlone('Your rival lost the connection or closed the game.'); lastPeerSeen = now; }
@@ -839,6 +930,7 @@
   }
   resetMatch(0);
   playing = false;
+  syncChrome();
   resize();
   requestAnimationFrame(frame);
 })();

@@ -6,13 +6,14 @@ Win tricks with Aces, Threes and trumps and score more than 60 points in Briscol
 
 ## How to play
 
-Tap a card to play it (or press 1, 2 or 3). The second card wins the trick if it is a higher card of the same suit or a trump played on a non-trump; otherwise the first card wins. The winner takes both cards, draws first and leads the next trick. When all cards have been played, count the points: more than 60 wins. Against the computer pick Easy, Normal or Hard; with two players on one device, pass it when the screen asks so hands stay hidden; online, share a code or use quick match.
+Tap a card to play it (or press 1, 2 or 3). The second card wins the trick if it is a higher card of the same suit or a trump played on a non-trump; otherwise the first card wins. The winner takes both cards, draws first and leads the next trick. When all cards have been played, count the points: more than 60 wins. Against the computer pick Easy, Normal or Hard; with two players on one device, pass it when the screen asks so hands stay hidden; online, share a code or use quick match. The score sits big at the top, trump and turn at the top-left; the red button top-right is fullscreen, and online a mini ping sits bottom-left.
 
 | Input | Action |
 |---|---|
 | Click / Tap | Play a card |
 | 1 – 3 | Play a card from your hand |
 | Esc / P | Pause |
+| Red button (top-right) | Fullscreen on/off |
 
 ## Run it locally
 
